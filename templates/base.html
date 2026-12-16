@@ -3,11 +3,25 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{% block title %}함께 공부해요{% endblock %}</title>
+    <title>{% block title %}{% endblock %}</title>
 </head>
 <body>
+    <header>
+        <a href="{% url 'studies:home' %}"><strong>함께 공부해요</strong></a>
+        <nav>
+            <ul>
+                <li><a href="{% url 'studies:about' %}">소개</a></li>
+                <li>모임 목록</li>
+            </ul>
+        </nav>
+    </header>
+
     <main>
         {% block content %}{% endblock %}
     </main>
+
+    <footer>
+        <p>&copy; {% now "Y" %} 함께 공부해요</p>
+    </footer>
 </body>
 </html>
