@@ -5,4 +5,8 @@
 {% block content %}
     <h1>함께 공부해요</h1>
     <p>같이 배우고 싶은 사람들이 모여 꾸준히 공부하는 스터디 공간이에요.</p>
+    <p>지금 {{ open_count }}개 모임이 멤버를 모집하고 있어요</p>
+    <form action="{% url 'studies:study_list' %}" method="get">
+        <button type="submit">모임 목록 보기</button>
+    </form>
 {% endblock %}
