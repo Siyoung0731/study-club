@@ -31,8 +31,6 @@ uv run python manage.py test studies.tests.클래스명.메서드명   # 테스�
 
 아직 초기 상태라 아래 연결이 안 되어 있어. 관련 기능을 처음 만들 때 함께 설정하고, 끝난 항목은 여기서 지워 줘.
 
-- `studies`가 `INSTALLED_APPS`에 없음 (등록해야 모델, 마이그레이션, 앱 템플릿이 인식됨)
-- `TEMPLATES`의 `DIRS`가 비어 있음 (`BASE_DIR / "templates"`를 넣어야 `templates/base.html`을 찾음)
 - `studies/urls.py`가 없고, `config/urls.py`에 `include()`로 연결되어 있지 않음
 - HTMX가 아직 추가되지 않음
 
