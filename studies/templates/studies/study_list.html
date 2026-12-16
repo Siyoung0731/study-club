@@ -6,17 +6,26 @@
     <h1>모임 목록</h1>
     <p>전체 모임 {{ studies|length }}개</p>
 
-    {% for study in studies %}
-        <article>
-            <p>{{ study.category }} · {% if study.is_open %}모집 중{% else %}마감{% endif %}</p>
-            <h2>{{ study.title }}</h2>
-            <ul>
-                <li>일정: {{ study.schedule }}</li>
-                <li>장소: {{ study.place }}</li>
-                <li>인원: {{ study.members }} / {{ study.capacity }}</li>
-            </ul>
-        </article>
-    {% empty %}
-        <p>아직 등록된 모임이 없습니다</p>
-    {% endfor %}
+    <div class="card-grid">
+        {% for study in studies %}
+            <article>
+                <p>
+                    <span class="badge badge-category">{{ study.category }}</span>
+                    {% if study.is_open %}
+                        <span class="badge badge-open">모집 중</span>
+                    {% else %}
+                        <span class="badge badge-closed">마감</span>
+                    {% endif %}
+                </p>
+                <h2>{{ study.title }}</h2>
+                <ul>
+                    <li>일정: {{ study.schedule }}</li>
+                    <li>장소: {{ study.place }}</li>
+                    <li>인원: {{ study.members }} / {{ study.capacity }}</li>
+                </ul>
+            </article>
+        {% empty %}
+            <p>아직 등록된 모임이 없습니다</p>
+        {% endfor %}
+    </div>
 {% endblock %}

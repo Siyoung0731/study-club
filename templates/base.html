@@ -1,14 +1,19 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="ko">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block title %}{% endblock %}</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css">
+    <link rel="stylesheet" href="{% static 'css/site.css' %}">
 </head>
 <body>
-    <header>
-        <a href="{% url 'studies:home' %}"><strong>함께 공부해요</strong></a>
+    <header class="container">
         <nav>
+            <ul>
+                <li><a href="{% url 'studies:home' %}"><strong>함께 공부해요</strong></a></li>
+            </ul>
             <ul>
                 <li><a href="{% url 'studies:about' %}">소개</a></li>
                 <li><a href="{% url 'studies:study_list' %}">모임 목록</a></li>
@@ -16,11 +21,11 @@
         </nav>
     </header>
 
-    <main>
+    <main class="container">
         {% block content %}{% endblock %}
     </main>
 
-    <footer>
+    <footer class="container">
         <p>&copy; {% now "Y" %} 함께 공부해요</p>
     </footer>
 </body>

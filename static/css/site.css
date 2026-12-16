@@ -1,0 +1,47 @@
+/* Pico CSS로 안 되는 부분만 여기에 적는다. */
+
+/* 홈 소개 영역: 가운데 정렬 + 넉넉한 위아래 여백 */
+.hero {
+    padding: 5rem 0;
+    text-align: center;
+}
+
+/* 모임 카드: 한 칸이 최소 18rem이 되도록 화면 너비에 맞춰 칸 수가 정해진다.
+   좁은 화면에서는 한 줄에 하나씩 보인다. */
+.card-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+    gap: var(--pico-spacing);
+}
+
+.card-grid > article {
+    margin: 0; /* 카드 사이 간격은 위의 gap이 담당한다. */
+}
+
+.card-grid h2 {
+    font-size: 1.25rem;
+}
+
+/* 카테고리·모집 상태 배지 */
+.badge {
+    display: inline-block;
+    padding: 0.1rem 0.6rem;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.badge-category {
+    border-color: var(--pico-muted-border-color);
+}
+
+.badge-open {
+    background-color: #1b7a43;
+    color: #fff;
+}
+
+.badge-closed {
+    background-color: #636b78;
+    color: #fff;
+}
