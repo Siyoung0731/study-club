@@ -1,0 +1,48 @@
+{% extends "admin/base_site.html" %}
+{% load admin_urls %}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+    <a href="{% url 'admin:index' %}">홈</a>
+    &rsaquo; <a href="{% url 'admin:app_list' app_label=opts.app_label %}">{{ opts.app_config.verbose_name }}</a>
+    &rsaquo; <a href="{% url opts|admin_urlname:'changelist' %}">{{ opts.verbose_name_plural }}</a>
+    &rsaquo; 스크린샷으로 추가
+</div>
+{% endblock %}
+
+{% block content %}
+<div id="content-main">
+    <p>
+        {{ opts.verbose_name }} 정보가 보이는 스크린샷을 올리면 Claude가 글자를 읽어
+        '추가' 화면의 입력칸을 채워 줘요. 저장하기 전에 내용을 꼭 확인해 주세요.
+    </p>
+    <p>이미지를 복사한 뒤 이 화면에서 <kbd>Ctrl</kbd>+<kbd>V</kbd>를 눌러 붙여 넣어도 돼요.</p>
+
+    <form method="post" enctype="multipart/form-data" id="screenshot-form">
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+        {{ form.image.errors }}
+        <p>{{ form.image }}</p>
+        <p id="screenshot-status"></p>
+        <input type="submit" value="읽어서 채우기" class="default">
+    </form>
+</div>
+
+<script>
+    // 클립보드에 있는 이미지를 파일 선택칸에 넣어 준다.
+    const fileInput = document.querySelector("#screenshot-form input[type=file]");
+    const status = document.getElementById("screenshot-status");
+    fileInput.accept = "image/png,image/jpeg,image/gif,image/webp";
+    document.addEventListener("paste", (event) => {
+        for (const item of event.clipboardData.items) {
+            if (item.type.startsWith("image/")) {
+                const transfer = new DataTransfer();
+                transfer.items.add(item.getAsFile());
+                fileInput.files = transfer.files;
+                status.textContent = "붙여 넣은 이미지를 선택했어요. 아래 버튼을 눌러 주세요.";
+                break;
+            }
+        }
+    });
+</script>
+{% endblock %}

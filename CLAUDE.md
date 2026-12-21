@@ -18,6 +18,7 @@ uv run python manage.py makemigrations      # 마이그레이션 파일 생성
 uv run python manage.py migrate             # DB에 적용
 uv run python manage.py test                # 전체 테스트
 uv run python manage.py test studies.tests.클래스명.메서드명   # 테스트 하나만 실행
+uv run python manage.py make_erd            # docs/erd.md 자동 구간 갱신 (models.py를 고치면 훅이 자동 실행)
 ```
 
 - 개발 서버(`uv run python manage.py runserver`)는 내가 두 번째 터미널에서 직접 켤게. 너는 서버를 켜지 말고, 확인이 필요하면 `uv run python manage.py check`를 실행하거나 내가 켜 둔 서버에 `curl`로 요청해.
@@ -31,9 +32,6 @@ uv run python manage.py test studies.tests.클래스명.메서드명   # 테스�
 
 아직 초기 상태라 아래 연결이 안 되어 있어. 관련 기능을 처음 만들 때 함께 설정하고, 끝난 항목은 여기서 지워 줘.
 
-- `studies`가 `INSTALLED_APPS`에 없음 (등록해야 모델, 마이그레이션, 앱 템플릿이 인식됨)
-- `TEMPLATES`의 `DIRS`가 비어 있음 (`BASE_DIR / "templates"`를 넣어야 `templates/base.html`을 찾음)
-- `studies/urls.py`가 없고, `config/urls.py`에 `include()`로 연결되어 있지 않음
 - HTMX가 아직 추가되지 않음
 
 ## 코드 규칙

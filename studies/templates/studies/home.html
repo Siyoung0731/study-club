@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+
+{% block title %}홈 | 함께 공부해요{% endblock %}
+
+{% block content %}
+    <section class="hero">
+        <h1>함께 공부해요</h1>
+        <p>같이 배우고 싶은 사람들이 모여 꾸준히 공부하는 스터디 공간이에요.</p>
+        <p>지금 {{ open_count }}개 모임이 멤버를 모집하고 있어요</p>
+        <a href="{% url 'studies:study_list' %}" role="button">모임 둘러보기</a>
+    </section>
+{% endblock %}
