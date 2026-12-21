@@ -18,6 +18,7 @@ uv run python manage.py makemigrations      # 마이그레이션 파일 생성
 uv run python manage.py migrate             # DB에 적용
 uv run python manage.py test                # 전체 테스트
 uv run python manage.py test studies.tests.클래스명.메서드명   # 테스트 하나만 실행
+uv run python manage.py make_erd            # docs/erd.md 자동 구간 갱신 (models.py를 고치면 훅이 자동 실행)
 ```
 
 - 개발 서버(`uv run python manage.py runserver`)는 내가 두 번째 터미널에서 직접 켤게. 너는 서버를 켜지 말고, 확인이 필요하면 `uv run python manage.py check`를 실행하거나 내가 켜 둔 서버에 `curl`로 요청해.

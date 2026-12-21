@@ -1,0 +1,17 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "uv run python .claude/hooks/regen_erd.py",
+            "timeout": 60,
+            "statusMessage": "docs/erd.md 확인 중..."
+          }
+        ]
+      }
+    ]
+  }
+}
