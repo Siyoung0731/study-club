@@ -131,7 +131,7 @@ class AdminScreenshotViewTests(TestCase):
         }
         upload = SimpleUploadedFile("shot.png", TINY_PNG, content_type="image/png")
         with patch("studies.admin.extract_from_screenshot", return_value=extracted):
-            response = self.client.post(reverse("admin:studies_study_screenshot"), {"image": upload}, follow=True)
+            response = self.client.post(reverse("admin:studies_study_screenshot"), {"images": upload}, follow=True)
 
         # 추가 화면으로 이동했고, 입력칸에 값이 채워져 있어야 한다.
         self.assertEqual(response.redirect_chain[-1][0].split("?")[0], reverse("admin:studies_study_add"))
@@ -145,19 +145,95 @@ class AdminScreenshotViewTests(TestCase):
                      "capacity": 10, "is_open": False, "description": ""}
         upload = SimpleUploadedFile("shot.png", TINY_PNG, content_type="image/png")
         with patch("studies.admin.extract_from_screenshot", return_value=extracted):
-            response = self.client.post(reverse("admin:studies_study_screenshot"), {"image": upload}, follow=True)
+            response = self.client.post(reverse("admin:studies_study_screenshot"), {"images": upload}, follow=True)
         self.assertNotContains(response, 'name="is_open" checked')
 
     def test_error_message_is_shown_on_upload_page(self):
         upload = SimpleUploadedFile("shot.png", TINY_PNG, content_type="image/png")
         with patch("studies.admin.extract_from_screenshot", side_effect=ScreenshotError("API 키가 설정되지 않았어요.")):
-            response = self.client.post(reverse("admin:studies_study_screenshot"), {"image": upload})
+            response = self.client.post(reverse("admin:studies_study_screenshot"), {"images": upload})
         self.assertContains(response, "API 키가 설정되지 않았어요.")
 
     def test_non_image_file_is_rejected(self):
         upload = SimpleUploadedFile("a.txt", b"hello", content_type="text/plain")
-        response = self.client.post(reverse("admin:studies_study_screenshot"), {"image": upload})
+        response = self.client.post(reverse("admin:studies_study_screenshot"), {"images": upload})
         self.assertContains(response, "PNG, JPG, GIF, WEBP")
+
+    # ---- 여러 장 한 번에 올리기 ----
+    def _png(self, name):
+        return SimpleUploadedFile(name, TINY_PNG, content_type="image/png")
+
+    def _study_data(self, title):
+        return {"title": title, "category": "독서", "schedule": "매주 토", "place": "온라인",
+                "members": 2, "capacity": 5, "is_open": True, "description": ""}
+
+    def test_multiple_images_show_review_page_without_saving(self):
+        results = [self._study_data("모임 A"), self._study_data("모임 B")]
+        with patch("studies.admin.extract_from_screenshot", side_effect=results):
+            response = self.client.post(
+                reverse("admin:studies_study_screenshot"),
+                {"images": [self._png("a.png"), self._png("b.png")]},
+            )
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'value="모임 A"')
+        self.assertContains(response, 'value="모임 B"')
+        self.assertContains(response, "아직 저장되지 않았어요")
+        self.assertEqual(Study.objects.count(), 0)
+
+    def test_one_failed_image_is_reported_and_others_still_shown(self):
+        side_effect = [self._study_data("모임 A"), ScreenshotError("읽지 못했어요")]
+        with patch("studies.admin.extract_from_screenshot", side_effect=side_effect):
+            response = self.client.post(
+                reverse("admin:studies_study_screenshot"),
+                {"images": [self._png("a.png"), self._png("bad.png")]},
+            )
+        self.assertContains(response, 'value="모임 A"')
+        self.assertContains(response, "bad.png")
+
+    def test_all_failed_returns_to_upload_page_with_errors(self):
+        with patch("studies.admin.extract_from_screenshot", side_effect=ScreenshotError("API 오류")):
+            response = self.client.post(
+                reverse("admin:studies_study_screenshot"),
+                {"images": [self._png("a.png"), self._png("b.png")]},
+            )
+        self.assertContains(response, "a.png: API 오류")
+        self.assertContains(response, "b.png: API 오류")
+
+    def test_too_many_images_are_rejected(self):
+        files = [self._png(f"{i}.png") for i in range(11)]
+        with patch("studies.admin.extract_from_screenshot") as extract:
+            response = self.client.post(reverse("admin:studies_study_screenshot"), {"images": files})
+        self.assertContains(response, "10장까지")
+        extract.assert_not_called()
+
+    def test_review_form_saves_all_and_skips_deleted(self):
+        data = {
+            "form-TOTAL_FORMS": "3", "form-INITIAL_FORMS": "0",
+            "form-MIN_NUM_FORMS": "0", "form-MAX_NUM_FORMS": "1000",
+        }
+        for i, title in enumerate(["모임 A", "모임 B", "모임 C"]):
+            data.update({
+                f"form-{i}-title": title, f"form-{i}-category": "독서",
+                f"form-{i}-schedule": "매주 토", f"form-{i}-place": "온라인",
+                f"form-{i}-members": "2", f"form-{i}-capacity": "5",
+                f"form-{i}-is_open": "on", f"form-{i}-description": "",
+            })
+        data["form-2-DELETE"] = "on"  # 세 번째는 빼기
+        response = self.client.post(reverse("admin:studies_study_screenshot"), data)
+        self.assertRedirects(response, reverse("admin:studies_study_changelist"))
+        self.assertEqual(sorted(Study.objects.values_list("title", flat=True)), ["모임 A", "모임 B"])
+
+    def test_review_form_with_error_saves_nothing(self):
+        data = {
+            "form-TOTAL_FORMS": "1", "form-INITIAL_FORMS": "0",
+            "form-MIN_NUM_FORMS": "0", "form-MAX_NUM_FORMS": "1000",
+            "form-0-title": "모임 A", "form-0-category": "독서",
+            "form-0-schedule": "매주 토", "form-0-place": "온라인",
+            "form-0-members": "2", "form-0-capacity": "",  # 정원이 비어 있음
+        }
+        response = self.client.post(reverse("admin:studies_study_screenshot"), data)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(Study.objects.count(), 0)
 
     def test_anonymous_user_is_redirected_to_login(self):
         self.client.logout()
