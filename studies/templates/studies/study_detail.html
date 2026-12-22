@@ -45,7 +45,7 @@
                     {% for post in posts %}
                         <tr>
                             <td>{{ post.get_category_display }}</td>
-                            <td><a href="{% url 'studies:post_detail' post.pk %}">{{ post.title }}</a></td>
+                            <td><a href="{% url 'studies:post_detail' post.pk %}">{% if post.is_pinned %}📌 {% endif %}{{ post.title }}</a></td>
                             <td>{{ post.comment_count }}</td>
                             <td>{{ post.author_name }}</td>
                             <td>{{ post.created_at|date:"Y.m.d H:i" }}</td>

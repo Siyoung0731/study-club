@@ -25,10 +25,11 @@ def study_list(request):
 def study_detail(request, pk):
     # 없는 번호로 들어오면 404(페이지를 찾을 수 없음)를 보여 준다.
     study = get_object_or_404(Study, pk=pk)
-    # 이 모임의 게시글을 최신 글부터(작성 시각이 같으면 번호가 큰 글부터) 가져오고,
-    # 글마다 댓글 수도 함께 센다. Count 집계는 기본 정렬이 적용되지 않아 order_by를 직접 쓴다.
+    # 이 모임의 게시글을 고정 글 먼저, 그다음 최신 글부터(작성 시각이 같으면 번호가 큰 글부터)
+    # 가져오고, 글마다 댓글 수도 함께 센다.
+    # Count 집계는 기본 정렬이 적용되지 않아 order_by를 직접 쓴다.
     posts = study.posts.annotate(comment_count=Count("comments")).order_by(
-        "-created_at", "-pk"
+        "-is_pinned", "-created_at", "-pk"
     )
     return render(
         request,

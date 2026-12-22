@@ -137,6 +137,25 @@ class PostOrderTests(TestCase):
         response = self.client.get(reverse("studies:study_detail", args=[study.pk]))
         self.assertEqual(list(response.context["posts"]), [p2, p1, old])
 
+    def test_고정_글은_오래됐어도_먼저(self):
+        from django.utils import timezone
+
+        study = Study.objects.create(title="모임", category="x", capacity=5)
+        pinned = Post.objects.create(
+            study=study, title="고정글", author_name="x", content="x", is_pinned=True
+        )
+        new = Post.objects.create(study=study, title="새글", author_name="x", content="x")
+        Post.objects.filter(pk=pinned.pk).update(
+            created_at=timezone.now() - timezone.timedelta(days=1)
+        )
+        response = self.client.get(reverse("studies:study_detail", args=[study.pk]))
+        self.assertEqual(list(response.context["posts"]), [pinned, new])
+        # 고정 글 제목 앞에만 📌가 붙는다.
+        self.assertContains(response, "📌 고정글")
+        self.assertNotContains(response, "📌 새글")
+        # 모델의 기본 정렬도 같은 순서여야 한다.
+        self.assertEqual(list(Post.objects.all()), [pinned, new])
+
 
 class PostCreateTests(TestCase):
     def setUp(self):

@@ -41,11 +41,13 @@ class Post(models.Model):
     title = models.CharField("제목", max_length=200)
     author_name = models.CharField("작성자", max_length=50)
     content = models.TextField("내용")
+    is_pinned = models.BooleanField("상단 고정", default=False)
     created_at = models.DateTimeField("작성 시각", auto_now_add=True)
     updated_at = models.DateTimeField("수정 시각", auto_now=True)
 
     class Meta:
-        ordering = ["-created_at"]
+        # 고정된 글이 먼저, 그다음 최신 글 순서
+        ordering = ["-is_pinned", "-created_at"]
         verbose_name = "게시글"
         verbose_name_plural = "게시글"
 

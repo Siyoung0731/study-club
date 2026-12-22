@@ -37,6 +37,7 @@ erDiagram
         varchar_200 title "제목"
         varchar_50 author_name "작성자"
         text content "내용"
+        bool is_pinned "상단 고정, 기본값 False"
         datetime created_at "작성 시각, 처음 저장할 때 자동"
         datetime updated_at "수정 시각, 저장할 때마다 자동"
     }
@@ -55,7 +56,7 @@ erDiagram
 | 모델 | 실제 테이블 이름 | 화면에 보이는 이름 | 기본 정렬 |
 |---|---|---|---|
 | `Study` | `studies_study` | 모임 | 없음 |
-| `Post` | `studies_post` | 게시글 | -created_at |
+| `Post` | `studies_post` | 게시글 | -is_pinned, -created_at |
 | `Comment` | `studies_comment` | 댓글 | created_at |
 
 기본 정렬에서 `-`가 앞에 붙으면 큰 값부터(최신순)라는 뜻이에요.

@@ -24,7 +24,15 @@ class CommentInline(admin.TabularInline):
 
 @admin.register(Post)
 class PostAdmin(admin.ModelAdmin):
-    list_display = ["title", "study", "category", "author_name", "created_at"]
+    list_display = [
+        "title",
+        "study",
+        "category",
+        "author_name",
+        "is_pinned",
+        "created_at",
+    ]
+    list_editable = ["is_pinned"]  # 목록에서 바로 고정을 켜고 끈다
     list_filter = ["study", "category"]
     search_fields = ["title"]
     readonly_fields = ["created_at", "updated_at"]
