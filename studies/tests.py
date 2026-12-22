@@ -183,3 +183,64 @@ class PostCreateTests(TestCase):
     def test_모임_상세에_글쓰기_버튼이_있다(self):
         response = self.client.get(reverse("studies:study_detail", args=[self.study.pk]))
         self.assertContains(response, self.url)
+
+
+class PostEditDeleteTests(TestCase):
+    def setUp(self):
+        self.study = Study.objects.create(title="파이썬 첫걸음", category="프로그래밍", capacity=8)
+        self.post = Post.objects.create(
+            study=self.study, title="원래 제목", author_name="민수", content="원래 내용"
+        )
+        Comment.objects.create(post=self.post, author_name="지은", content="댓글1")
+        Comment.objects.create(post=self.post, author_name="지은", content="댓글2")
+        self.detail_url = reverse("studies:post_detail", args=[self.post.pk])
+        self.edit_url = reverse("studies:post_edit", args=[self.post.pk])
+        self.delete_url = reverse("studies:post_delete", args=[self.post.pk])
+        self.data = {
+            "category": Post.Category.NOTICE,
+            "title": "고친 제목",
+            "author_name": "민수",
+            "content": "고친 내용",
+        }
+
+    def test_수정_화면에_기존_값이_채워져_있다(self):
+        response = self.client.get(self.edit_url)
+        self.assertContains(response, "<h1>글 수정</h1>", html=True)
+        self.assertContains(response, "원래 제목")
+        self.assertContains(response, "원래 내용")
+
+    def test_저장하면_같은_글이_바뀌고_상세로_간다(self):
+        response = self.client.post(self.edit_url, self.data)
+        self.assertRedirects(response, self.detail_url)
+        self.assertEqual(Post.objects.get().title, "고친 제목")
+
+    def test_검사에_실패하면_저장하지_않는다(self):
+        response = self.client.post(self.edit_url, {**self.data, "title": "가"})
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.context["form"].errors["title"])
+        self.assertEqual(Post.objects.get().title, "원래 제목")
+
+    def test_GET은_지우지_않고_댓글_수를_알려_준다(self):
+        response = self.client.get(self.delete_url)
+        self.assertContains(response, "정말 삭제할까요?")
+        self.assertContains(response, "댓글 2개")
+        self.assertEqual(Post.objects.count(), 1)
+
+    def test_POST는_지우고_모임_상세로_간다(self):
+        response = self.client.post(self.delete_url)
+        self.assertRedirects(
+            response, reverse("studies:study_detail", args=[self.study.pk])
+        )
+        self.assertEqual(Post.objects.count(), 0)
+        self.assertEqual(Comment.objects.count(), 0)
+
+    def test_상세에_수정_삭제_링크가_있다(self):
+        response = self.client.get(self.detail_url)
+        self.assertContains(response, self.edit_url)
+        self.assertContains(response, self.delete_url)
+
+    def test_없는_글은_404(self):
+        for name in ["studies:post_edit", "studies:post_delete"]:
+            url = reverse(name, args=[9999])
+            self.assertEqual(self.client.get(url).status_code, 404)
+            self.assertEqual(self.client.post(url).status_code, 404)

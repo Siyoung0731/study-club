@@ -64,3 +64,38 @@ def post_detail(request, pk):
         "studies/post_detail.html",
         {"study": post.study, "post": post, "comments": comments},
     )
+
+
+def post_edit(request, pk):
+    # 없는 번호면 404. 누구나 수정할 수 있다(권한은 로그인을 붙일 때 추가).
+    post = get_object_or_404(Post.objects.select_related("study"), pk=pk)
+
+    if request.method == "POST":
+        # instance를 넘기면 새 글을 만들지 않고 이 글을 고친다.
+        form = PostForm(request.POST, instance=post)
+        if form.is_valid():
+            form.save()
+            return redirect("studies:post_detail", pk=post.pk)
+    else:
+        # 기존 값이 채워진 폼을 만든다.
+        form = PostForm(instance=post)
+
+    return render(
+        request, "studies/post_form.html", {"study": post.study, "form": form}
+    )
+
+
+def post_delete(request, pk):
+    post = get_object_or_404(Post.objects.select_related("study"), pk=pk)
+
+    # 확인 화면의 삭제 버튼(POST)을 눌렀을 때만 지운다.
+    if request.method == "POST":
+        study_pk = post.study.pk
+        post.delete()  # 댓글도 함께 지워진다(CASCADE).
+        return redirect("studies:study_detail", pk=study_pk)
+
+    return render(
+        request,
+        "studies/post_confirm_delete.html",
+        {"post": post, "comment_count": post.comments.count()},
+    )

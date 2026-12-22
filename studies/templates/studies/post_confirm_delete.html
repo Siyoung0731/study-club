@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+
+{% block title %}글 삭제 | 함께 공부해요{% endblock %}
+
+{% block content %}
+    <h1>정말 삭제할까요?</h1>
+    <p><strong>{{ post.title }}</strong></p>
+    <p>댓글 {{ comment_count }}개도 함께 지워집니다. 지운 글은 되돌릴 수 없습니다.</p>
+
+    <form method="post">
+        {% csrf_token %}
+        <button type="submit">삭제</button>
+    </form>
+
+    <p><a href="{% url 'studies:post_detail' post.pk %}">취소</a></p>
+{% endblock %}

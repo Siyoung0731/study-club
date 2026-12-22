@@ -27,4 +27,9 @@
             <p>아직 댓글이 없습니다</p>
         {% endfor %}
     </section>
+
+    <p>
+        <a href="{% url 'studies:post_edit' post.pk %}">수정</a>
+        · <a href="{% url 'studies:post_delete' post.pk %}">삭제</a>
+    </p>
 {% endblock %}
