@@ -1,6 +1,7 @@
 from django.db.models import Count
-from django.shortcuts import get_object_or_404, render
+from django.shortcuts import get_object_or_404, redirect, render
 
+from .forms import PostForm
 from .models import Post, Study
 
 
@@ -33,6 +34,25 @@ def study_detail(request, pk):
         "studies/study_detail.html",
         {"study": study, "posts": posts},
     )
+
+
+def post_create(request, pk):
+    # 글이 속할 모임은 주소의 번호로 정한다. 없는 번호면 404.
+    study = get_object_or_404(Study, pk=pk)
+
+    if request.method == "POST":
+        form = PostForm(request.POST)
+        if form.is_valid():
+            # 바로 저장하지 않고, 모임을 채운 다음 저장한다.
+            post = form.save(commit=False)
+            post.study = study
+            post.save()
+            return redirect("studies:post_detail", pk=post.pk)
+    else:
+        form = PostForm()
+
+    # GET이거나 검사에 실패한 POST가 여기로 온다.
+    return render(request, "studies/post_form.html", {"study": study, "form": form})
 
 
 def post_detail(request, pk):

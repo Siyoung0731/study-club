@@ -136,3 +136,50 @@ class PostOrderTests(TestCase):
         Post.objects.filter(pk__in=[p1.pk, p2.pk]).update(created_at=now)
         response = self.client.get(reverse("studies:study_detail", args=[study.pk]))
         self.assertEqual(list(response.context["posts"]), [p2, p1, old])
+
+
+class PostCreateTests(TestCase):
+    def setUp(self):
+        self.study = Study.objects.create(title="파이썬 첫걸음", category="프로그래밍", capacity=8)
+        self.url = reverse("studies:post_create", args=[self.study.pk])
+        self.data = {
+            "category": Post.Category.QUESTION,
+            "title": "질문 있어요",
+            "author_name": "민수",
+            "content": "변수가 뭔가요?",
+        }
+
+    def test_GET은_빈_폼을_보여_준다(self):
+        response = self.client.get(self.url)
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, "studies/post_form.html")
+        self.assertFalse(response.context["form"].is_bound)
+
+    def test_통과하면_주소의_모임에_저장하고_상세로_간다(self):
+        other = Study.objects.create(title="독서 모임", category="독서", capacity=10)
+        # study 값을 몰래 보내도 주소의 번호가 쓰인다.
+        response = self.client.post(self.url, {**self.data, "study": other.pk})
+        post = Post.objects.get()
+        self.assertEqual(post.study, self.study)
+        self.assertRedirects(response, reverse("studies:post_detail", args=[post.pk]))
+
+    def test_제목이_짧으면_저장하지_않고_입력값과_오류를_보여_준다(self):
+        for title in ["가", " 가 ", "   "]:
+            response = self.client.post(self.url, {**self.data, "title": title})
+            self.assertEqual(response.status_code, 200)
+            self.assertTrue(response.context["form"].errors["title"])
+            self.assertContains(response, "변수가 뭔가요?")
+        self.assertEqual(Post.objects.count(), 0)
+
+    def test_두_글자_제목은_통과한다(self):
+        self.client.post(self.url, {**self.data, "title": "가 나"})
+        self.assertEqual(Post.objects.count(), 1)
+
+    def test_없는_모임은_404(self):
+        url = reverse("studies:post_create", args=[9999])
+        self.assertEqual(self.client.get(url).status_code, 404)
+        self.assertEqual(self.client.post(url, self.data).status_code, 404)
+
+    def test_모임_상세에_글쓰기_버튼이_있다(self):
+        response = self.client.get(reverse("studies:study_detail", args=[self.study.pk]))
+        self.assertContains(response, self.url)

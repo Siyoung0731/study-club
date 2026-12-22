@@ -26,7 +26,10 @@
     </article>
 
     <section>
-        <h2>게시글 {{ posts|length }}개</h2>
+        <div class="section-head">
+            <h2>게시글 {{ posts|length }}개</h2>
+            <a href="{% url 'studies:post_create' study.pk %}" role="button">글쓰기</a>
+        </div>
         {% if posts %}
             <table>
                 <thead>
