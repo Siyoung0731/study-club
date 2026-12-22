@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+
+{% block title %}{{ study.title }} | 함께 공부해요{% endblock %}
+
+{% block content %}
+    <p><a href="{% url 'studies:study_list' %}">&larr; 모임 목록으로</a></p>
+
+    <article>
+        <p>
+            <span class="badge badge-category">{{ study.category }}</span>
+            {% if study.is_open %}
+                <span class="badge badge-open">모집 중</span>
+            {% else %}
+                <span class="badge badge-closed">마감</span>
+            {% endif %}
+        </p>
+        <h1>{{ study.title }}</h1>
+        <ul>
+            <li>일정: {{ study.schedule }}</li>
+            <li>장소: {{ study.place }}</li>
+            <li>인원: {{ study.members }} / {{ study.capacity }}</li>
+        </ul>
+        {% if study.description %}
+            <p>{{ study.description|linebreaksbr }}</p>
+        {% endif %}
+    </article>
+
+    <section>
+        <h2>게시글 {{ posts|length }}개</h2>
+        {% if posts %}
+            <table>
+                <thead>
+                    <tr>
+                        <th>분류</th>
+                        <th>제목</th>
+                        <th>댓글</th>
+                        <th>작성자</th>
+                        <th>작성일</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for post in posts %}
+                        <tr>
+                            <td>{{ post.get_category_display }}</td>
+                            <td><a href="{% url 'studies:post_detail' post.pk %}">{{ post.title }}</a></td>
+                            <td>{{ post.comment_count }}</td>
+                            <td>{{ post.author_name }}</td>
+                            <td>{{ post.created_at|date:"Y.m.d H:i" }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <p>아직 글이 없습니다</p>
+        {% endif %}
+    </section>
+{% endblock %}

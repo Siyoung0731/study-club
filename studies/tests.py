@@ -1,3 +1,138 @@
-from django.test import TestCase  # noqa: F401
+from django.test import TestCase
+from django.urls import reverse
 
-# 테스트는 여기에 작성해요.
+from .models import Comment, Post, Study
+
+
+class StudyDetailTests(TestCase):
+    def setUp(self):
+        self.study = Study.objects.create(
+            title="파이썬 첫걸음",
+            category="프로그래밍",
+            schedule="매주 화요일 저녁 7시",
+            place="온라인(Zoom)",
+            members=5,
+            capacity=8,
+            description="파이썬 기초를 함께 공부해요.",
+        )
+
+    def test_상세_페이지에_모임_정보가_보인다(self):
+        response = self.client.get(reverse("studies:study_detail", args=[self.study.pk]))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "파이썬 첫걸음")
+        self.assertContains(response, "온라인(Zoom)")
+        self.assertContains(response, "5 / 8")
+
+    def test_상세_페이지에_게시글과_댓글_수가_보인다(self):
+        post = Post.objects.create(
+            study=self.study,
+            category=Post.Category.NOTICE,
+            title="첫 모임 안내",
+            author_name="운영자",
+            content="이번 주 화요일에 만나요.",
+        )
+        Comment.objects.create(post=post, author_name="민수", content="참석합니다")
+        Comment.objects.create(post=post, author_name="지은", content="저도요")
+
+        response = self.client.get(reverse("studies:study_detail", args=[self.study.pk]))
+        self.assertContains(response, "첫 모임 안내")
+        self.assertContains(response, "공지")
+        self.assertContains(response, "운영자")
+        self.assertContains(response, "<td>2</td>", html=True)
+
+    def test_게시글이_없으면_안내_문구가_보인다(self):
+        response = self.client.get(reverse("studies:study_detail", args=[self.study.pk]))
+        self.assertContains(response, "아직 글이 없습니다")
+
+    def test_다른_모임의_게시글은_보이지_않는다(self):
+        other = Study.objects.create(title="독서 모임", category="독서", capacity=10)
+        Post.objects.create(
+            study=other, title="다른 모임 글", author_name="누군가", content="내용"
+        )
+        response = self.client.get(reverse("studies:study_detail", args=[self.study.pk]))
+        self.assertNotContains(response, "다른 모임 글")
+
+    def test_게시글_링크가_상세로_연결된다(self):
+        post = Post.objects.create(
+            study=self.study, title="링크 확인", author_name="운영자", content="내용"
+        )
+        response = self.client.get(reverse("studies:study_detail", args=[self.study.pk]))
+        self.assertContains(
+            response, reverse("studies:post_detail", args=[post.pk])
+        )
+
+    def test_없는_모임은_404(self):
+        response = self.client.get(reverse("studies:study_detail", args=[9999]))
+        self.assertEqual(response.status_code, 404)
+
+    def test_목록에서_상세로_가는_링크가_있다(self):
+        response = self.client.get(reverse("studies:study_list"))
+        self.assertContains(
+            response, reverse("studies:study_detail", args=[self.study.pk])
+        )
+
+
+class PostDetailTests(TestCase):
+    def setUp(self):
+        self.study = Study.objects.create(title="파이썬 첫걸음", category="프로그래밍", capacity=8)
+        self.post = Post.objects.create(
+            study=self.study,
+            category=Post.Category.QUESTION,
+            title="변수가 뭔가요?",
+            author_name="민수",
+            content="변수 개념이 헷갈려요.",
+        )
+
+    def url(self, post_pk=None):
+        return reverse("studies:post_detail", args=[post_pk or self.post.pk])
+
+    def test_글_내용과_댓글이_보인다(self):
+        Comment.objects.create(post=self.post, author_name="지은", content="상자라고 생각해 보세요")
+        response = self.client.get(self.url())
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "변수가 뭔가요?")
+        self.assertContains(response, "질문")
+        self.assertContains(response, "변수 개념이 헷갈려요.")
+        self.assertContains(response, "상자라고 생각해 보세요")
+        self.assertContains(response, "댓글 1개")
+
+    def test_댓글이_없으면_안내_문구가_보인다(self):
+        response = self.client.get(self.url())
+        self.assertContains(response, "아직 댓글이 없습니다")
+
+    def test_없는_글은_404(self):
+        self.assertEqual(self.client.get(self.url(post_pk=9999)).status_code, 404)
+
+    def test_내용의_줄바꿈이_화면에_보인다(self):
+        self.post.content = "첫째 줄\n둘째 줄"
+        self.post.save()
+        response = self.client.get(self.url())
+        self.assertContains(response, "첫째 줄<br>둘째 줄")
+
+
+class StudyListTests(TestCase):
+    def test_번호순으로_정렬되고_게시글_수가_보인다(self):
+        a = Study.objects.create(title="가 모임", category="x", capacity=5)
+        b = Study.objects.create(title="나 모임", category="x", capacity=5)
+        for i in range(2):
+            Post.objects.create(study=a, title=f"글{i}", author_name="x", content="x")
+        response = self.client.get(reverse("studies:study_list"))
+        self.assertEqual(list(response.context["studies"]), [a, b])
+        self.assertEqual(response.context["studies"][0].post_count, 2)
+        self.assertEqual(response.context["studies"][1].post_count, 0)
+        self.assertContains(response, "게시글: 2개")
+
+
+class PostOrderTests(TestCase):
+    def test_최신순이고_시각이_같으면_번호가_큰_글이_먼저(self):
+        from django.utils import timezone
+
+        study = Study.objects.create(title="모임", category="x", capacity=5)
+        old = Post.objects.create(study=study, title="옛글", author_name="x", content="x")
+        p1 = Post.objects.create(study=study, title="같은1", author_name="x", content="x")
+        p2 = Post.objects.create(study=study, title="같은2", author_name="x", content="x")
+        now = timezone.now()
+        Post.objects.filter(pk=old.pk).update(created_at=now - timezone.timedelta(days=1))
+        Post.objects.filter(pk__in=[p1.pk, p2.pk]).update(created_at=now)
+        response = self.client.get(reverse("studies:study_detail", args=[study.pk]))
+        self.assertEqual(list(response.context["posts"]), [p2, p1, old])

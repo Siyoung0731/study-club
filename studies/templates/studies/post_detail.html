@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+
+{% block title %}{{ post.title }} | 함께 공부해요{% endblock %}
+
+{% block content %}
+    <p><a href="{% url 'studies:study_detail' study.pk %}">&larr; {{ study.title }}(으)로 돌아가기</a></p>
+
+    <article>
+        <p>
+            <span class="badge badge-category">{{ post.get_category_display }}</span>
+        </p>
+        <h1>{{ post.title }}</h1>
+        <p>
+            <small>{{ post.author_name }} · {{ post.created_at|date:"Y.m.d H:i" }}</small>
+        </p>
+        <p>{{ post.content|linebreaksbr }}</p>
+    </article>
+
+    <section>
+        <h2>댓글 {{ comments|length }}개</h2>
+        {% for comment in comments %}
+            <article>
+                <p>{{ comment.content|linebreaksbr }}</p>
+                <small>{{ comment.author_name }} · {{ comment.created_at|date:"Y.m.d H:i" }}</small>
+            </article>
+        {% empty %}
+            <p>아직 댓글이 없습니다</p>
+        {% endfor %}
+    </section>
+{% endblock %}
