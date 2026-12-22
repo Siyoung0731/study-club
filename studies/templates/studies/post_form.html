@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+
+{# 글쓰기와 글 수정에서 함께 쓴다. 저장된 글(form.instance.pk가 있음)이면 수정 화면이다. #}
+
+{% block title %}{% if form.instance.pk %}글 수정{% else %}글쓰기{% endif %} | 함께 공부해요{% endblock %}
+
+{% block content %}
+    <h1>{% if form.instance.pk %}글 수정{% else %}글쓰기{% endif %}</h1>
+    <p>{{ study.title }}</p>
+
+    {# action을 비워 두면 지금 보고 있는 주소로 다시 보낸다. #}
+    <form method="post">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit">저장</button>
+    </form>
+
+    {% if form.instance.pk %}
+        <p><a href="{% url 'studies:post_detail' form.instance.pk %}">취소</a></p>
+    {% else %}
+        <p><a href="{% url 'studies:study_detail' study.pk %}">취소</a></p>
+    {% endif %}
+{% endblock %}

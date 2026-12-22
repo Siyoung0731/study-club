@@ -45,3 +45,15 @@
     background-color: #636b78;
     color: #fff;
 }
+
+/* 게시판 제목과 글쓰기 버튼을 한 줄에 놓는다. */
+.section-head {
+    display: flex;
+    align-items: center;
+    gap: var(--pico-spacing);
+    margin-bottom: var(--pico-spacing);
+}
+
+.section-head h2 {
+    margin: 0;
+}

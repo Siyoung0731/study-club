@@ -17,11 +17,12 @@
                         <span class="badge badge-closed">마감</span>
                     {% endif %}
                 </p>
-                <h2>{{ study.title }}</h2>
+                <h2><a href="{% url 'studies:study_detail' study.pk %}">{{ study.title }}</a></h2>
                 <ul>
                     <li>일정: {{ study.schedule }}</li>
                     <li>장소: {{ study.place }}</li>
                     <li>인원: {{ study.members }} / {{ study.capacity }}</li>
+                    <li>게시글: {{ study.post_count }}개</li>
                 </ul>
             </article>
         {% empty %}
