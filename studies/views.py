@@ -1,7 +1,8 @@
 from django.db.models import Count
 from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_POST
 
-from .forms import PostForm
+from .forms import CommentForm, PostForm
 from .models import Post, Study
 
 
@@ -58,12 +59,37 @@ def post_create(request, pk):
 def post_detail(request, pk):
     # 없는 번호로 들어오면 404를 보여 준다.
     post = get_object_or_404(Post.objects.select_related("study"), pk=pk)
-    comments = post.comments.all()
+    return render_post_detail(request, post, CommentForm())
+
+
+def render_post_detail(request, post, comment_form):
+    # 글 상세 화면은 post_detail과 comment_create(검사 실패)가 함께 쓴다.
     return render(
         request,
         "studies/post_detail.html",
-        {"study": post.study, "post": post, "comments": comments},
+        {
+            "study": post.study,
+            "post": post,
+            "comments": post.comments.all(),
+            "comment_form": comment_form,
+        },
     )
+
+
+@require_POST  # POST가 아니면 405(허용하지 않는 방식)를 돌려준다.
+def comment_create(request, pk):
+    # 댓글이 달릴 글은 주소의 번호로 정한다. 없는 번호면 404.
+    post = get_object_or_404(Post.objects.select_related("study"), pk=pk)
+
+    form = CommentForm(request.POST)
+    if form.is_valid():
+        comment = form.save(commit=False)
+        comment.post = post
+        comment.save()
+        return redirect("studies:post_detail", pk=post.pk)
+
+    # 검사에 실패하면 입력값과 오류가 담긴 폼으로 상세 화면을 다시 보여 준다.
+    return render_post_detail(request, post, form)
 
 
 def post_edit(request, pk):

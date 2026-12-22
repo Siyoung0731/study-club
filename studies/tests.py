@@ -244,3 +244,41 @@ class PostEditDeleteTests(TestCase):
             url = reverse(name, args=[9999])
             self.assertEqual(self.client.get(url).status_code, 404)
             self.assertEqual(self.client.post(url).status_code, 404)
+
+
+class CommentCreateTests(TestCase):
+    def setUp(self):
+        study = Study.objects.create(title="모임", category="x", capacity=5)
+        self.post = Post.objects.create(
+            study=study, title="글 제목", author_name="민수", content="글 내용"
+        )
+        self.url = reverse("studies:comment_create", args=[self.post.pk])
+        self.detail_url = reverse("studies:post_detail", args=[self.post.pk])
+        self.data = {"author_name": "지은", "content": "좋은 글이에요"}
+
+    def test_상세에_빈_댓글_폼이_있다(self):
+        response = self.client.get(self.detail_url)
+        self.assertFalse(response.context["comment_form"].is_bound)
+        self.assertContains(response, f'action="{self.url}"')
+        self.assertContains(response, 'rows="3"')
+
+    def test_통과하면_저장하고_상세로_간다(self):
+        response = self.client.post(self.url, self.data)
+        self.assertRedirects(response, self.detail_url)
+        self.assertEqual(Comment.objects.get().post, self.post)
+
+    def test_실패하면_저장하지_않고_상세에_오류를_보여_준다(self):
+        response = self.client.post(self.url, {**self.data, "author_name": ""})
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, "studies/post_detail.html")
+        self.assertTrue(response.context["comment_form"].errors["author_name"])
+        self.assertContains(response, "좋은 글이에요")
+        self.assertContains(response, "글 내용")
+        self.assertEqual(Comment.objects.count(), 0)
+
+    def test_GET은_405(self):
+        self.assertEqual(self.client.get(self.url).status_code, 405)
+
+    def test_없는_글은_404(self):
+        url = reverse("studies:comment_create", args=[9999])
+        self.assertEqual(self.client.post(url, self.data).status_code, 404)

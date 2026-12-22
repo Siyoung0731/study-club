@@ -26,6 +26,13 @@
         {% empty %}
             <p>아직 댓글이 없습니다</p>
         {% endfor %}
+
+        <h3>댓글 쓰기</h3>
+        <form method="post" action="{% url 'studies:comment_create' post.pk %}">
+            {% csrf_token %}
+            {{ comment_form.as_p }}
+            <button type="submit">댓글 등록</button>
+        </form>
     </section>
 
     <p>
