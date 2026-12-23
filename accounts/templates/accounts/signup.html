@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+
+{% block title %}회원가입 | 함께 공부해요{% endblock %}
+
+{% block content %}
+    <div class="form-box">
+        <h1>회원가입</h1>
+
+        {# action을 비워 두면 지금 보고 있는 주소로 다시 보낸다. #}
+        <form method="post">
+            {% csrf_token %}
+            {{ form }}
+            <button type="submit">가입하기</button>
+        </form>
+    </div>
+{% endblock %}

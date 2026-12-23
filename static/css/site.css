@@ -57,3 +57,25 @@
 .section-head h2 {
     margin: 0;
 }
+
+/* 회원가입 상자: 너비를 고정해 화면 가운데에 놓는다.
+   화면이 상자보다 좁으면 화면 너비에 맞춰 줄어든다. */
+.form-box {
+    max-width: 24rem;
+    margin: 0 auto;
+    /* 입력칸과 버튼의 위아래 안쪽 여백을 줄인다. */
+    --pico-form-element-spacing-vertical: 0.5rem;
+}
+
+.form-box h1 {
+    text-align: center;
+}
+
+/* 입력칸 위의 안내 문구는 작게 */
+.form-box .helptext {
+    font-size: 0.8rem;
+}
+
+.form-box .helptext li {
+    font-size: inherit;
+}

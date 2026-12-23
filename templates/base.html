@@ -19,6 +19,11 @@
             <ul>
                 <li><a href="{% url 'studies:about' %}">소개</a></li>
                 <li><a href="{% url 'studies:study_list' %}">모임 목록</a></li>
+                {% if user.is_authenticated %}
+                    <li>{{ user.get_username }}님</li>
+                {% else %}
+                    <li><a href="{% url 'accounts:signup' %}">회원가입</a></li>
+                {% endif %}
             </ul>
         </nav>
     </header>
