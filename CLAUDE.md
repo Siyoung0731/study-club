@@ -30,10 +30,6 @@ uv run python manage.py make_erd            # docs/erd.md 자동 구간 갱신 (
 - `config/`는 프로젝트 설정과 최상위 URL(`config/urls.py`), `studies/`는 기능을 담는 앱이야. DB는 SQLite(`db.sqlite3`)를 써.
 - 공통 레이아웃은 `templates/base.html`에, 앱 템플릿은 `studies/templates/studies/` 아래에 둬.
 
-아직 초기 상태라 아래 연결이 안 되어 있어. 관련 기능을 처음 만들 때 함께 설정하고, 끝난 항목은 여기서 지워 줘.
-
-- HTMX가 아직 추가되지 않음
-
 ## 코드 규칙
 
 - Django 6.1 기준으로 작성해. URL은 `path()`로 만들고, 뷰는 함수형 뷰로 만들어. 클래스형 뷰는 쓰지 마.
