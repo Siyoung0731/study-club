@@ -2,7 +2,7 @@
 
 ## 주소 표
 
-어떤 주소로 요청이 오면 어떤 뷰가 일하고, 어떤 화면을 보여 주는지 정리한 표입니다. 주소 목록은 [studies/urls.py](../studies/urls.py), 뷰는 [studies/views.py](../studies/views.py)에 있고, 템플릿은 [studies/templates/studies/](../studies/templates/studies/) 아래에 있습니다. 회원가입만 `accounts` 앱([urls.py](../accounts/urls.py), [views.py](../accounts/views.py), [templates/accounts/](../accounts/templates/accounts/))이 맡습니다.
+어떤 주소로 요청이 오면 어떤 뷰가 일하고, 어떤 화면을 보여 주는지 정리한 표입니다. 주소 목록은 [studies/urls.py](../studies/urls.py), 뷰는 [studies/views.py](../studies/views.py)에 있고, 템플릿은 [studies/templates/studies/](../studies/templates/studies/) 아래에 있습니다. 회원가입·로그인·로그아웃은 `accounts` 앱([urls.py](../accounts/urls.py), [views.py](../accounts/views.py), [templates/accounts/](../accounts/templates/accounts/))이 맡습니다.
 
 | 주소 | 요청 방법 | 뷰 | 템플릿 | 하는 일 |
 | ---- | --------- | -- | ------ | ------- |
@@ -20,12 +20,17 @@
 | `/posts/<pk>/comments/new/` | POST | `comment_create` | 성공: 글 상세로 이동<br/>실패: `post_detail.html` | 댓글 저장 |
 | `/accounts/signup/` | GET | `signup` | `signup.html` | 회원가입 화면 |
 | `/accounts/signup/` | POST | `signup` | 성공: 홈으로 이동<br/>실패: `signup.html` | 계정 저장 후 바로 로그인 |
+| `/accounts/login/` | GET | `login_view` | `login.html` | 로그인 화면 |
+| `/accounts/login/` | POST | `login_view` | 성공: `next` 주소(없으면 홈)로 이동<br/>실패: `login.html` | 로그인 |
+| `/accounts/logout/` | POST | `logout_view` | 홈으로 이동 | 로그아웃 |
 
 - `<pk>`는 번호입니다. `/studies/`로 시작하는 주소에서는 모임 번호, `/posts/`로 시작하는 주소에서는 글 번호입니다. 없는 번호면 404(페이지를 찾을 수 없음)가 나옵니다.
 - **GET**은 화면을 보여 달라는 요청, **POST**는 입력한 내용을 보내 저장하거나 지워 달라는 요청입니다.
 - 저장이나 삭제에 성공하면 화면을 바로 그리지 않고 다른 주소로 **이동**(redirect)시킵니다. 새로고침해도 같은 내용이 두 번 저장되지 않게 하기 위해서입니다.
 - 댓글 주소에 GET으로 들어가면 405(허용하지 않는 방식)가 나옵니다.
-- 회원가입은 있지만 로그인·로그아웃 화면과 권한 검사는 아직 없어서, 누구나 글을 쓰고, 고치고, 지울 수 있습니다.
+- `next`는 로그인한 뒤에 돌아갈 주소입니다. 우리 사이트 밖의 주소가 들어 있으면 무시하고 홈으로 갑니다.
+- 로그아웃 주소에 GET으로 들어가도 405가 나옵니다.
+- 로그인·로그아웃은 있지만 권한 검사는 아직 없어서, 로그인하지 않아도 누구나 글을 쓰고, 고치고, 지울 수 있습니다.
 - 관리자 페이지(`/admin/`)는 Django가 만들어 주는 화면이라 표에서 뺐습니다. 무엇을 보여 줄지는 [studies/admin.py](../studies/admin.py)에서 정합니다.
 
 ## 파일이 맡은 일
@@ -38,7 +43,7 @@
 | [studies/urls.py](../studies/urls.py) | 주소와 뷰를 짝짓기 |
 | [studies/templates/studies/](../studies/templates/studies/) | 화면(HTML). `post_form.html`은 글쓰기와 글 수정에서 함께 씀 |
 | [templates/base.html](../templates/base.html) | 모든 화면이 함께 쓰는 뼈대 |
-| [accounts/](../accounts/) | 회원가입 앱. 계정은 Django에 들어 있는 `User` 모델에, 입력값 검사는 `UserCreationForm`에 맡김 |
+| [accounts/](../accounts/) | 회원가입·로그인·로그아웃 앱. 계정은 Django에 들어 있는 `User` 모델에, 입력값 검사는 `UserCreationForm`과 `AuthenticationForm`에 맡김 |
 
 ## `/studies/` 화면이 나오기까지
 

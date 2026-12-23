@@ -58,7 +58,17 @@
     margin: 0;
 }
 
-/* 회원가입 상자: 너비를 고정해 화면 가운데에 놓는다.
+/* 메뉴의 로그아웃 버튼: 다른 메뉴 글자와 높이를 맞춘다. */
+.logout-form,
+.logout-form button {
+    margin: 0;
+}
+
+.logout-form button {
+    padding: 0.25rem 0.75rem;
+}
+
+/* 회원가입·로그인 상자:너비를 고정해 화면 가운데에 놓는다.
    화면이 상자보다 좁으면 화면 너비에 맞춰 줄어든다. */
 .form-box {
     max-width: 24rem;
