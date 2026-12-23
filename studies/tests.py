@@ -16,10 +16,16 @@ MEMBER = User(pk=1, username="member")
 OTHER = User(pk=2, username="other")
 
 
-def call_view(view, pk, user=MEMBER, data=None):
+HTMX = {"HX-Request": "true"}
+
+
+def call_view(view, pk, user=MEMBER, data=None, headers=None):
     """user로 로그인한 요청을 뷰에 보낸다. data가 있으면 POST, 없으면 GET."""
     factory = RequestFactory()
-    request = factory.get("/") if data is None else factory.post("/", data)
+    if data is None:
+        request = factory.get("/", headers=headers)
+    else:
+        request = factory.post("/", data, headers=headers)
     request.user = user
     return view(request, pk=pk)
 
@@ -389,31 +395,81 @@ class CommentCreateTests(TestCase):
         )
         self.url = reverse("studies:comment_create", args=[self.post.pk])
         self.detail_url = reverse("studies:post_detail", args=[self.post.pk])
-        self.data = {"author_name": "지은", "content": "좋은 글이에요"}
+        self.login_url = f"{reverse('accounts:login')}?next={self.detail_url}"
+        self.data = {"content": "좋은 글이에요"}
 
-    def test_상세에_빈_댓글_폼이_있다(self):
+    def create(self, data=None, headers=None):
+        data = self.data if data is None else data
+        return call_view(views.comment_create, self.post.pk, data=data, headers=headers)
+
+    def test_상세의_댓글_폼은_HTMX로_목록_끝에_붙인다(self):
         response = self.client.get(self.detail_url)
         self.assertFalse(response.context["comment_form"].is_bound)
+        self.assertTemplateUsed(response, "studies/partials/_comment_form.html")
+        self.assertContains(response, 'id="comment-list"')
+        self.assertContains(response, 'id="comment-form"')
         self.assertContains(response, f'action="{self.url}"')
+        self.assertContains(response, f'hx-post="{self.url}"')
+        self.assertContains(response, 'hx-target="#comment-list"')
+        self.assertContains(response, 'hx-swap="beforeend"')
         self.assertContains(response, 'rows="3"')
+        self.assertNotContains(response, 'name="author_name"')
 
-    def test_통과하면_저장하고_상세로_간다(self):
-        response = self.client.post(self.url, self.data)
-        self.assertRedirects(response, self.detail_url)
-        self.assertEqual(Comment.objects.get().post, self.post)
+    def test_상세의_댓글_목록은_댓글_조각을_쓴다(self):
+        Comment.objects.create(post=self.post, author_name="지은", content="저도요")
+        response = self.client.get(self.detail_url)
+        self.assertTemplateUsed(response, "studies/partials/_comment.html")
 
-    def test_실패하면_저장하지_않고_상세에_오류를_보여_준다(self):
-        response = self.client.post(self.url, {**self.data, "author_name": ""})
-        self.assertEqual(response.status_code, 200)
-        self.assertTemplateUsed(response, "studies/post_detail.html")
-        self.assertTrue(response.context["comment_form"].errors["author_name"])
+    def test_일반_요청은_저장하고_상세로_간다(self):
+        # 작성자 이름을 몰래 보내도 무시한다.
+        response = self.create({**self.data, "author_name": "남의이름"})
+        self.assertRedirects(response, self.detail_url, fetch_redirect_response=False)
+        comment = Comment.objects.get()
+        self.assertEqual(comment.post, self.post)
+        self.assertEqual(comment.author_name, "member")
+
+    def test_HTMX_요청은_새_댓글_조각만_돌려준다(self):
+        Comment.objects.create(post=self.post, author_name="지은", content="예전 댓글")
+        response = self.create(headers=HTMX)
         self.assertContains(response, "좋은 글이에요")
+        self.assertContains(response, "member")
+        self.assertContains(response, "<article>", count=1)
+        self.assertNotContains(response, "예전 댓글")
+        self.assertNotContains(response, "<html")
+        self.assertNotIn("HX-Retarget", response.headers)
+        self.assertIn("HX-Request", response.headers["Vary"])
+
+    def test_일반_요청이_실패하면_상세에_오류를_보여_준다(self):
+        response = self.create({"content": "   "})
+        self.assertContains(response, 'class="errorlist"')
         self.assertContains(response, "글 내용")
+        self.assertEqual(Comment.objects.count(), 0)
+
+    def test_HTMX_요청이_실패하면_폼_조각으로_폼_자리를_바꾼다(self):
+        response = self.create({"content": "   "}, headers=HTMX)
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'id="comment-form"')
+        self.assertContains(response, 'class="errorlist"')
+        self.assertNotContains(response, "<html")
+        self.assertEqual(response.headers["HX-Retarget"], "#comment-form")
+        self.assertEqual(response.headers["HX-Reswap"], "outerHTML")
+        self.assertEqual(Comment.objects.count(), 0)
+
+    def test_비회원의_일반_요청은_로그인_화면으로_간다(self):
+        response = self.client.post(self.url, self.data)
+        self.assertRedirects(response, self.login_url)
+        self.assertEqual(Comment.objects.count(), 0)
+
+    def test_비회원의_HTMX_요청은_HX_Redirect로_보낸다(self):
+        response = self.client.post(self.url, self.data, headers=HTMX)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.headers["HX-Redirect"], self.login_url)
+        self.assertEqual(response.content, b"")
         self.assertEqual(Comment.objects.count(), 0)
 
     def test_GET은_405(self):
         self.assertEqual(self.client.get(self.url).status_code, 405)
 
     def test_없는_글은_404(self):
-        url = reverse("studies:comment_create", args=[9999])
-        self.assertEqual(self.client.post(url, self.data).status_code, 404)
+        with self.assertRaises(Http404):
+            call_view(views.comment_create, 9999, data=self.data)

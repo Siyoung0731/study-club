@@ -1,8 +1,12 @@
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth.views import redirect_to_login
 from django.core.exceptions import PermissionDenied
 from django.db.models import Count
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.views.decorators.http import require_POST
+from django.views.decorators.vary import vary_on_headers
 
 from .forms import CommentForm, PostForm
 from .models import Post, Study
@@ -89,8 +93,33 @@ def render_post_detail(request, post, comment_form):
     )
 
 
+def is_htmx(request):
+    return request.headers.get("HX-Request") == "true"
+
+
+def require_login_response(request, next_url):
+    """로그인하지 않은 요청을 로그인 화면으로 보내는 응답을 만든다.
+
+    로그인한 뒤에는 next_url로 돌아온다. POST만 받는 주소는 돌아올 수 없으므로,
+    요청받은 주소가 아니라 화면이 있는 주소(글 상세 등)를 넘긴다.
+    """
+    response = redirect_to_login(next_url)
+    if not is_htmx(request):
+        return response
+    # HTMX는 302를 따라가 로그인 화면을 조각 자리에 끼워 넣는다.
+    # 그래서 200과 HX-Redirect 헤더를 보내 화면 전체를 이동시킨다.
+    return HttpResponse(headers={"HX-Redirect": response.url})
+
+
 @require_POST  # POST가 아니면 405(허용하지 않는 방식)를 돌려준다.
+@vary_on_headers("HX-Request")  # HX-Request에 따라 응답이 달라진다고 캐시에 알린다.
 def comment_create(request, pk):
+    # @login_required는 HTMX 요청에도 302를 돌려주므로 직접 검사한다.
+    if not request.user.is_authenticated:
+        return require_login_response(
+            request, reverse("studies:post_detail", args=[pk])
+        )
+
     # 댓글이 달릴 글은 주소의 번호로 정한다. 없는 번호면 404.
     post = get_object_or_404(Post.objects.select_related("study"), pk=pk)
 
@@ -98,8 +127,24 @@ def comment_create(request, pk):
     if form.is_valid():
         comment = form.save(commit=False)
         comment.post = post
+        comment.author_name = request.user.get_username()
         comment.save()
+        if is_htmx(request):
+            return render(
+                request, "studies/partials/_comment.html", {"comment": comment}
+            )
         return redirect("studies:post_detail", pk=post.pk)
+
+    if is_htmx(request):
+        # 오류가 담긴 폼만 돌려주고, 댓글 목록이 아니라 폼 자리를 바꾸게 한다.
+        response = render(
+            request,
+            "studies/partials/_comment_form.html",
+            {"post": post, "comment_form": form},
+        )
+        response["HX-Retarget"] = "#comment-form"
+        response["HX-Reswap"] = "outerHTML"
+        return response
 
     # 검사에 실패하면 입력값과 오류가 담긴 폼으로 상세 화면을 다시 보여 준다.
     return render_post_detail(request, post, form)

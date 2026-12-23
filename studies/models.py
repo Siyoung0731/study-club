@@ -73,7 +73,8 @@ class Comment(models.Model):
         related_name="comments",
         verbose_name="게시글",
     )
-    author_name = models.CharField("작성자", max_length=50)
+    # 로그인한 회원의 아이디를 넣는다. 아이디가 150자까지라서 길이를 맞춘다.
+    author_name = models.CharField("작성자", max_length=150)
     content = models.TextField("내용")
     created_at = models.DateTimeField("작성 시각", auto_now_add=True)
 

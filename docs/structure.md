@@ -17,7 +17,7 @@
 | `/posts/<pk>/edit/` | POST | `post_edit` | 성공: 글 상세로 이동<br/>실패: `post_form.html` | 수정 내용 저장 |
 | `/posts/<pk>/delete/` | GET | `post_delete` | `post_confirm_delete.html` | 삭제 확인 화면 |
 | `/posts/<pk>/delete/` | POST | `post_delete` | 모임 상세로 이동 | 글과 댓글 삭제 |
-| `/posts/<pk>/comments/new/` | POST | `comment_create` | 성공: 글 상세로 이동<br/>실패: `post_detail.html` | 댓글 저장 |
+| `/posts/<pk>/comments/new/` | POST | `comment_create` | 성공: 글 상세로 이동<br/>실패: `post_detail.html`<br/>HTMX 성공: `partials/_comment.html`<br/>HTMX 실패: `partials/_comment_form.html` | 댓글 저장 |
 | `/accounts/signup/` | GET | `signup` | `signup.html` | 회원가입 화면 |
 | `/accounts/signup/` | POST | `signup` | 성공: 홈으로 이동<br/>실패: `signup.html` | 계정 저장 후 바로 로그인 |
 | `/accounts/login/` | GET | `login_view` | `login.html` | 로그인 화면 |
@@ -32,7 +32,8 @@
 - 로그아웃 주소에 GET으로 들어가도 405가 나옵니다.
 - 글쓰기·수정·삭제는 로그인해야 합니다. 로그인하지 않으면 로그인 화면으로 이동합니다.
 - 글 수정·삭제는 작성자만 할 수 있습니다. 다른 회원이 들어가면 403(권한 없음)이 나옵니다. 작성자 칸(`author`)이 비어 있는 글은 아무도 수정·삭제할 수 없고, 관리자 페이지에서만 다룰 수 있습니다.
-- 댓글 쓰기는 아직 로그인 없이 누구나 할 수 있습니다.
+- 댓글 쓰기도 로그인해야 합니다. 로그인한 뒤에는 그 글 상세로 돌아옵니다. HTMX 요청에는 이동(302) 대신 200과 `HX-Redirect` 헤더를 보내 로그인 화면 전체로 보냅니다.
+- **HTMX 요청**은 화면 전체를 새로고침하지 않고 필요한 HTML 조각만 받아 끼우는 요청입니다. 조각은 `partials/` 아래에 있고, 전체 화면도 같은 조각을 씁니다.
 - 관리자 페이지(`/admin/`)는 Django가 만들어 주는 화면이라 표에서 뺐습니다. 무엇을 보여 줄지는 [studies/admin.py](../studies/admin.py)에서 정합니다.
 
 ## 파일이 맡은 일

@@ -1,0 +1,16 @@
+<form id="comment-form"
+      method="post"
+      action="{% url 'studies:comment_create' post.pk %}"
+      hx-post="{% url 'studies:comment_create' post.pk %}"
+      hx-target="#comment-list"
+      hx-swap="beforeend"
+      hx-on::after-request="
+          if (event.detail.successful) {
+              this.content.value = '';
+              this.content.removeAttribute('aria-invalid');
+              this.querySelectorAll('.errorlist').forEach((list) => list.remove());
+          }">
+    {% csrf_token %}
+    {{ comment_form.as_p }}
+    <button type="submit">댓글 등록</button>
+</form>

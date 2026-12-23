@@ -18,21 +18,17 @@
 
     <section>
         <h2>댓글 {{ comments|length }}개</h2>
-        {% for comment in comments %}
-            <article>
-                <p>{{ comment.content|linebreaksbr }}</p>
-                <small>{{ comment.author_name }} · {{ comment.created_at|date:"Y.m.d H:i" }}</small>
-            </article>
-        {% empty %}
-            <p>아직 댓글이 없습니다</p>
-        {% endfor %}
+        <div id="comment-list">
+            {% for comment in comments %}
+                {% include "studies/partials/_comment.html" %}
+            {% empty %}
+                {# 댓글이 뒤에 붙으면 CSS(.comment-empty)가 이 문구를 숨긴다. #}
+                <p class="comment-empty">아직 댓글이 없습니다</p>
+            {% endfor %}
+        </div>
 
         <h3>댓글 쓰기</h3>
-        <form method="post" action="{% url 'studies:comment_create' post.pk %}">
-            {% csrf_token %}
-            {{ comment_form.as_p }}
-            <button type="submit">댓글 등록</button>
-        </form>
+        {% include "studies/partials/_comment_form.html" %}
     </section>
 
     {# 링크 숨기기는 보기 편하라고 하는 것이고, 실제로 막는 일은 뷰가 한다. #}

@@ -20,6 +20,6 @@ class PostForm(forms.ModelForm):
 class CommentForm(forms.ModelForm):
     class Meta:
         model = Comment
-        # 게시글(post)은 사용자가 고르지 않는다. 주소의 번호로 뷰에서 정한다.
-        fields = ["author_name", "content"]
+        # 게시글(post)과 작성자는 사용자가 입력하지 않는다. 뷰에서 정한다.
+        fields = ["content"]
         widgets = {"content": forms.Textarea(attrs={"rows": 3})}

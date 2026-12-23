@@ -47,7 +47,7 @@ erDiagram
     studies_comment {
         integer id PK "자동 생성"
         bigint post_id FK "게시글, studies_post.id 참조"
-        varchar_50 author_name "작성자"
+        varchar_150 author_name "작성자"
         text content "내용"
         datetime created_at "작성 시각, 처음 저장할 때 자동"
     }
