@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.db import models
 
 
@@ -39,7 +40,17 @@ class Post(models.Model):
         default=Category.FREE,
     )
     title = models.CharField("제목", max_length=200)
-    author_name = models.CharField("작성자", max_length=50)
+    # 수정·삭제 권한을 확인하는 칸. 비어 있는 글은 아무도 수정·삭제할 수 없다.
+    author = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,  # 회원이 탈퇴해도 글은 남긴다.
+        null=True,
+        blank=True,
+        related_name="posts",
+        verbose_name="작성 회원",
+    )
+    # 화면에 보여 주는 이름. 아이디가 150자까지라서 길이를 맞춘다.
+    author_name = models.CharField("작성자", max_length=150)
     content = models.TextField("내용")
     is_pinned = models.BooleanField("상단 고정", default=False)
     created_at = models.DateTimeField("작성 시각", auto_now_add=True)

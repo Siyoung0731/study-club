@@ -35,8 +35,12 @@
         </form>
     </section>
 
-    <p>
-        <a href="{% url 'studies:post_edit' post.pk %}">수정</a>
-        · <a href="{% url 'studies:post_delete' post.pk %}">삭제</a>
-    </p>
+    {# 링크 숨기기는 보기 편하라고 하는 것이고, 실제로 막는 일은 뷰가 한다. #}
+    {# 비회원은 user.pk가 None이라 빈 작성자와 같아지므로 로그인 여부를 먼저 본다. #}
+    {% if user.is_authenticated and post.author_id == user.pk %}
+        <p>
+            <a href="{% url 'studies:post_edit' post.pk %}">수정</a>
+            · <a href="{% url 'studies:post_delete' post.pk %}">삭제</a>
+        </p>
+    {% endif %}
 {% endblock %}

@@ -15,6 +15,7 @@
 ```mermaid
 erDiagram
     studies_study ||--o{ studies_post : "posts (CASCADE)"
+    auth_user |o--o{ studies_post : "posts (SET_NULL)"
     studies_post ||--o{ studies_comment : "comments (CASCADE)"
 
     studies_study {
@@ -35,7 +36,8 @@ erDiagram
         bigint study_id FK "모임, studies_study.id 참조"
         varchar_10 category "분류, 선택지 notice / question / free, 기본값 free"
         varchar_200 title "제목"
-        varchar_50 author_name "작성자"
+        integer author_id FK "작성 회원, auth_user.id 참조, 비어 있어도 됨"
+        varchar_150 author_name "작성자"
         text content "내용"
         bool is_pinned "상단 고정, 기본값 False"
         datetime created_at "작성 시각, 처음 저장할 때 자동"
@@ -66,6 +68,7 @@ erDiagram
 | 부모 | 자식 | 연결 열 | 종류 | on_delete | 부모를 지우면 |
 |---|---|---|---|---|---|
 | `studies_study` | `studies_post` | `study_id` | 1 : N (연결 필수) | `CASCADE` | 자식도 같이 삭제돼요 |
+| `auth_user` | `studies_post` | `author_id` | 1 : N (연결 없이도 가능) | `SET_NULL` | 자식의 연결 열이 비워져요 (NULL) |
 | `studies_post` | `studies_comment` | `post_id` | 1 : N (연결 필수) | `CASCADE` | 자식도 같이 삭제돼요 |
 
 ## 지우면 같이 지워지는 것 (CASCADE 기준)
@@ -82,6 +85,8 @@ erDiagram
 |---|---|
 | 모임에서 게시글 목록 | `study.posts.all()` |
 | 게시글에서 모임 찾기 | `post.study` |
+| 사용자에서 게시글 목록 | `user.posts.all()` |
+| 게시글에서 사용자 찾기 | `post.author` |
 | 게시글에서 댓글 목록 | `post.comments.all()` |
 | 댓글에서 게시글 찾기 | `comment.post` |
 

@@ -1,3 +1,5 @@
+from django.contrib.auth.decorators import login_required
+from django.core.exceptions import PermissionDenied
 from django.db.models import Count
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
@@ -38,6 +40,14 @@ def study_detail(request, pk):
     )
 
 
+def check_author(request, post):
+    # 작성자가 아니면 403. 작성자가 빈 글(author_id가 None)도 여기에 걸린다.
+    # 로그인한 회원만 오도록 @login_required와 함께 써야 한다.
+    if post.author_id != request.user.pk:
+        raise PermissionDenied
+
+
+@login_required
 def post_create(request, pk):
     # 글이 속할 모임은 주소의 번호로 정한다. 없는 번호면 404.
     study = get_object_or_404(Study, pk=pk)
@@ -45,9 +55,11 @@ def post_create(request, pk):
     if request.method == "POST":
         form = PostForm(request.POST)
         if form.is_valid():
-            # 바로 저장하지 않고, 모임을 채운 다음 저장한다.
+            # 바로 저장하지 않고, 모임과 작성자를 채운 다음 저장한다.
             post = form.save(commit=False)
             post.study = study
+            post.author = request.user
+            post.author_name = request.user.get_username()
             post.save()
             return redirect("studies:post_detail", pk=post.pk)
     else:
@@ -93,9 +105,11 @@ def comment_create(request, pk):
     return render_post_detail(request, post, form)
 
 
+@login_required
 def post_edit(request, pk):
-    # 없는 번호면 404. 누구나 수정할 수 있다(권한은 로그인을 붙일 때 추가).
+    # 없는 번호면 404.
     post = get_object_or_404(Post.objects.select_related("study"), pk=pk)
+    check_author(request, post)
 
     if request.method == "POST":
         # instance를 넘기면 새 글을 만들지 않고 이 글을 고친다.
@@ -112,8 +126,11 @@ def post_edit(request, pk):
     )
 
 
+@login_required
 def post_delete(request, pk):
     post = get_object_or_404(Post.objects.select_related("study"), pk=pk)
+    # 확인 화면(GET)과 실제 삭제(POST)를 모두 막도록 갈라지기 전에 검사한다.
+    check_author(request, post)
 
     # 확인 화면의 삭제 버튼(POST)을 눌렀을 때만 지운다.
     if request.method == "POST":
